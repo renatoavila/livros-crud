@@ -69,6 +69,17 @@
   .chip.active{background:var(--green);border-color:var(--green);color:#fff;}
   .chip .cdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;}
   .chip.active .cdot{box-shadow:0 0 0 1.5px #fff;}
+  .seg{display:flex;margin-top:10px;background:var(--paper-2);border-radius:999px;padding:3px;}
+  .seg[hidden]{display:none;}
+  .seg button{
+    flex:1;border:0;border-radius:999px;background:none;color:var(--ink-soft);
+    padding:8px 12px;font-family:'Inter',sans-serif;font-size:13px;cursor:pointer;transition:.15s;
+  }
+  .seg button.active{background:var(--card);color:var(--ink);font-weight:500;box-shadow:0 1px 3px rgba(43,42,38,.15);}
+  .link-lista{
+    border:0;background:none;color:var(--green);padding:8px 10px;cursor:pointer;
+    font-family:'Inter',sans-serif;font-size:13.5px;font-weight:500;text-decoration:underline;text-underline-offset:3px;
+  }
   .list-bar{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12.5px;color:var(--ink-soft);}
   .list-bar select{
     border:1px solid var(--line);background:var(--card);color:var(--ink);
@@ -313,6 +324,10 @@
       <div class="chip" data-filter="renato"><span class="cdot" style="background:#C1592B"></span>Renato</div>
       <div class="chip" data-filter="clarice"><span class="cdot" style="background:#3D5A6C"></span>Clarice</div>
     </div>
+    <div class="seg" id="segLeitura" role="group" aria-label="Situação de leitura" hidden>
+      <button type="button" class="active" data-leitura="lidos" aria-pressed="true">Lidos</button>
+      <button type="button" data-leitura="nao-lidos" aria-pressed="false">Não lidos</button>
+    </div>
     <div class="list-bar">
       <span id="resultCount"></span>
       <select id="ordenarSelect" aria-label="Ordenar">
@@ -481,6 +496,7 @@ function personDot(p) {
 let allBooks = [];
 let filteredBooks = [];
 let currentFilter = 'todos';
+let currentLeitura = 'lidos'; // 'lidos' ou 'nao-lidos'; só vale com uma pessoa escolhida
 let visibleCount = 15;
 const PAGE_SIZE = 15;
 let html5QrCode = null;
@@ -493,6 +509,7 @@ const loadMoreBtn = document.getElementById('loadMoreBtn');
 const livroForm = document.getElementById('livroForm');
 const salvarBtn = document.getElementById('salvarBtn');
 const toastEl = document.getElementById('toast');
+const segLeitura = document.getElementById('segLeitura');
 
 // =================================================================
 // TOAST
@@ -540,6 +557,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.querySelector('.search').style.display = mostrarBusca ? 'flex' : 'none';
     document.querySelector('.chips').style.display = mostrarBusca ? 'flex' : 'none';
     document.querySelector('.list-bar').style.display = mostrarBusca ? 'flex' : 'none';
+    segLeitura.hidden = !mostrarBusca || currentFilter === 'todos';
     if (aba === 'stats') renderStats();
     if (aba === 'sorteio') atualizarInfoSorteio();
   };
@@ -548,13 +566,24 @@ document.querySelectorAll('.tab').forEach(tab => {
 // =================================================================
 // FILTROS / BUSCA
 // =================================================================
+/** Escolhe a pessoa ('todos' ou uma de PESSOAS) e se a lista mostra os lidos ou os não lidos por ela. */
+function selecionarFiltro(filtro, leitura) {
+  currentFilter = filtro;
+  currentLeitura = filtro === 'todos' ? 'lidos' : leitura;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.filter === filtro));
+  segLeitura.hidden = filtro === 'todos';
+  segLeitura.querySelectorAll('button').forEach(b => {
+    const ativo = b.dataset.leitura === currentLeitura;
+    b.classList.toggle('active', ativo);
+    b.setAttribute('aria-pressed', ativo);
+  });
+  aplicarFiltros();
+}
 document.querySelectorAll('.chip').forEach(chip => {
-  chip.onclick = () => {
-    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-    chip.classList.add('active');
-    currentFilter = chip.dataset.filter;
-    aplicarFiltros();
-  };
+  chip.onclick = () => selecionarFiltro(chip.dataset.filter, currentLeitura);
+});
+segLeitura.querySelectorAll('button').forEach(btn => {
+  btn.onclick = () => selecionarFiltro(currentFilter, btn.dataset.leitura);
 });
 document.getElementById('buscaInput').addEventListener('input', aplicarFiltros);
 
@@ -572,9 +601,7 @@ function aplicarFiltros() {
       removerAcentos(livro.genero).includes(termo);
     const matchFiltro =
       currentFilter === 'todos' ||
-      (currentFilter === 'sttela' && livro.sttela === 'Sim') ||
-      (currentFilter === 'renato' && livro.renato === 'Sim') ||
-      (currentFilter === 'clarice' && livro.clarice === 'Sim');
+      (livro[currentFilter] === 'Sim') === (currentLeitura === 'lidos');
     return matchTermo && matchFiltro;
   });
   ordenarLivros(filteredBooks);
@@ -1156,9 +1183,18 @@ function naoLidosPor(pessoa) {
 function atualizarInfoSorteio() {
   if (!pessoaSorteio) { sorteioInfo.textContent = ''; return; }
   const n = naoLidosPor(pessoaSorteio).length;
-  sorteioInfo.textContent = allBooks.length === 0
-    ? 'A estante ainda está carregando...'
-    : `${n} livro${n === 1 ? '' : 's'} que ${NOMES[pessoaSorteio]} ainda não leu`;
+  if (allBooks.length === 0) { sorteioInfo.textContent = 'A estante ainda está carregando...'; return; }
+  if (n === 0) { sorteioInfo.textContent = `${NOMES[pessoaSorteio]} já leu todos os livros da estante`; return; }
+  sorteioInfo.innerHTML = `<button type="button" class="link-lista">Ver ${n === 1 ? 'o livro' : `os ${n} livros`} que ${NOMES[pessoaSorteio]} ainda não leu</button>`;
+  sorteioInfo.querySelector('button').onclick = () => verNaoLidos(pessoaSorteio);
+}
+
+/** Atalho do sorteio: abre a Estante com a lista completa de não lidos da pessoa. */
+function verNaoLidos(pessoa) {
+  document.getElementById('buscaInput').value = '';
+  document.querySelector('.tab[data-tab="lista"]').click();
+  selecionarFiltro(pessoa, 'nao-lidos');
+  window.scrollTo(0, 0);
 }
 
 document.querySelectorAll('.pick').forEach(btn => {
