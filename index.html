@@ -320,9 +320,9 @@
     </div>
     <div class="chips">
       <div class="chip active" data-filter="todos">Todos</div>
-      <div class="chip" data-filter="sttela"><span class="cdot" style="background:#2F4B3C"></span>Sttela</div>
-      <div class="chip" data-filter="renato"><span class="cdot" style="background:#C1592B"></span>Renato</div>
-      <div class="chip" data-filter="clarice"><span class="cdot" style="background:#3D5A6C"></span>Clarice</div>
+      <div class="chip" data-filter="sttela"><span class="cdot" style="background:#B5367A"></span>Sttela</div>
+      <div class="chip" data-filter="renato"><span class="cdot" style="background:#3D5A6C"></span>Renato</div>
+      <div class="chip" data-filter="clarice"><span class="cdot" style="background:#7E57B2"></span>Clarice</div>
     </div>
     <div class="seg" id="segLeitura" role="group" aria-label="Situação de leitura" hidden>
       <button type="button" class="active" data-leitura="lidos" aria-pressed="true">Lidos</button>
@@ -488,7 +488,7 @@ const SPINE_COLORS = ['#2F4B3C','#C1592B','#8C887E','#6E6A5E','#3D5A6C','#7A5C3E
 // Leitores: mesma cor em todo o app (bolinhas, filtros e estatísticas).
 const PESSOAS = ['sttela', 'renato', 'clarice'];
 const NOMES = { sttela: 'Sttela', renato: 'Renato', clarice: 'Clarice' };
-const CORES = { sttela: '#2F4B3C', renato: '#C1592B', clarice: '#3D5A6C' };
+const CORES = { sttela: '#B5367A', renato: '#3D5A6C', clarice: '#7E57B2' };
 function personDot(p) {
   return `<span class="pdot" style="background:${CORES[p]}" title="${NOMES[p]} leu" aria-label="${NOMES[p]} leu">${NOMES[p].charAt(0)}</span>`;
 }
